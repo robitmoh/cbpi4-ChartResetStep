@@ -51,6 +51,14 @@ class ChartResetStep(CBPiStep):
     async def confirm_reset(self, **kwargs):
         await self._execute_reset_and_next()
 
+    async def cancel_reset(self, **kwargs):
+        if self._completed:
+            return
+        self._completed = True
+        self.summary = "Chart reset skipped"
+        await self.push_update()
+        await self.next()
+
     async def on_start(self):
         self.mode = self.props.get("Mode", "Auto")
         self.sensor_id = self.props.get("Chart", None)
@@ -65,9 +73,12 @@ class ChartResetStep(CBPiStep):
         self.summary = "Waiting for confirmation"
         self.cbpi.notify(
             self.name,
-            "Reset chart now? Press the Reset Chart button to continue.",
+            "Reset chart now? Choose Yes to reset or No to continue without reset.",
             NotificationType.INFO,
-            action=[NotificationAction("Reset Chart", self.confirm_reset)],
+            action=[
+                NotificationAction("Yes - Reset Chart", self.confirm_reset),
+                NotificationAction("No - Skip Reset", self.cancel_reset),
+            ],
         )
         await self.push_update()
 
